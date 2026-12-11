@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EazyMath</title>
+<style>
+:root{--bg:#0f1220;--card:#181c30;--ink:#e8ebf7;--mut:#8b92b3;--acc:#6c8cff}
+@media(prefers-color-scheme:light){:root{--bg:#f3f5fc;--card:#fff;--ink:#1a1f36;--mut:#5b6385;--acc:#3b5bdb}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{max-width:860px;margin:0 auto;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:22px}h2,h3{margin:0 0 8px}nav{display:flex;gap:6px;margin-left:auto}
+button,.btn,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid #8884;border-radius:8px;padding:8px 14px}
+button{cursor:pointer}button.on,.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+input{flex:1;min-width:180px}
+main{max-width:860px;margin:0 auto;padding:0 16px 40px}
+.card{display:block;background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px;border:1px solid #8882;color:inherit;text-decoration:none}
+.m{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+a.card:hover{border-color:var(--acc)}
+canvas{display:block;border-radius:8px;max-width:100%}
+.ttt{display:grid;grid-template-columns:repeat(3,90px);gap:6px}.ttt button{height:90px;font-size:40px}
+.mem{display:grid;grid-template-columns:repeat(4,72px);gap:6px}.mem button{height:72px;font-size:30px}
+.big{width:100%;height:160px;font-size:22px;color:#fff}
+iframe{width:100%;height:70vh;border:1px solid #8884;border-radius:12px;background:#fff}
+</style></head><body>
+<header><h1>➗ EazyMath</h1>
+<nav><button data-t=games class=on>Games</button><button data-t=search>Search</button><button data-t=rbx>Roblox</button></nav></header>
+<main>
+<section id=games>
+ <div class="card row" id=gl></div>
+ <div class=card id=ga><p class=m>Pick a game above.</p></div>
+</section>
+
+<section id=search hidden>
+ <div class=card>
+  <form class=row id=sf>
+   <input id=q placeholder="Search or type a URL (e.g. wikipedia.org)">
+   <select id=en><option value=0>DuckDuckGo</option><option value=1>Bing</option><option value=2>Google</option></select>
+   <button class=go>Go</button><button type=button id=nt>New tab</button>
+  </form>
+  <p class=m>Web addresses load in the frame below; plain searches open in a new tab. Many big sites refuse to be framed — if it stays blank, use New tab.</p>
+ </div>
+ <iframe id=fr hidden referrerpolicy=no-referrer></iframe>
+</section>
+
+<section id=rbx hidden>
+ <div class=card><h2>Roblox Cloud Launcher</h2>
+  <p class=m>Free, no download, PC only. Launches Roblox's official Web Play (beta) in Chrome. Roblox's engine and login live on roblox.com, so the game opens in its own game window instead of inside this page.</p>
+  <div class=row><input id=pid placeholder="Roblox game link or place ID (optional)">
+   <button class=go id=pg>▶ Play in browser</button><button id=pe>Try embedding here</button></div>
+  <p class=m id=pm></p>
+ </div>
+ <iframe id=rf hidden allow="fullscreen;autoplay;gamepad"></iframe>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let stop=()=>{};
+function tab(n){
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=n);
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==n));
+ if(n!='games'){stop();stop=()=>{};$('#ga').innerHTML='<p class=m>Pick a game above.</p>'}
+}
+document.querySelector('nav').onclick=e=>e.target.dataset.t&&tab(e.target.dataset.t);
+
+/* ---------- Games ---------- */
+const G={
+snake(el){
+ el.innerHTML='<canvas width=320 height=320></canvas><p class=m>Arrow keys or WASD · Score: <b id=sc>0</b></p>';
+ const x=el.firstChild.getContext('2d');let s=[[8,8]],d=[1,0],f=[12,8],n=0;
+ const M={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+ const k=e=>{const m=M[e.key];if(m){e.preventDefault();if(m[0]+d[0]||m[1]+d[1])d=m}};
+ addEventListener('keydown',k);
+ const t=setInterval(()=>{
+  const h=[(s[0][0]+d[0]+16)%16,(s[0][1]+d[1]+16)%16];
+  if(s.some(p=>p[0]==h[0]&&p[1]==h[1])){s=[[8,8]];n=0;d=[1,0]}
+  s.unshift(h);
+  if(h[0]==f[0]&&h[1]==f[1]){n++;f=[Math.random()*16|0,Math.random()*16|0]}else s.pop();
+  x.fillStyle='#10142a';x.fillRect(0,0,320,320);
+  x.fillStyle='#ff5c7a';x.fillRect(f[0]*20,f[1]*20,18,18);
+  x.fillStyle='#6cf0a0';s.forEach(p=>x.fillRect(p[0]*20,p[1]*20,18,18));
+  $('#sc').textContent=n},110);
+ stop=()=>{clearInterval(t);removeEventListener('keydown',k)};
+},
+ttt(el){
+ let b=Array(9).fill(''),over='';
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ const w=p=>L.some(l=>l.every(i=>b[i]==p));
+ const end=()=>{over=w('X')?'You win!':w('O')?'Computer wins':b.includes('')?'':'Draw';return over};
+ const draw=()=>{
+  el.innerHTML='<div class=ttt>'+b.map((v,i)=>`<button data-i=${i}>${v}</button>`).join('')+'</div><p class=m>'+(over||'You are X')+'</p><button id=rs>Restart</button>';
+  el.querySelectorAll('.ttt button').forEach(q=>q.onclick=()=>go(+q.dataset.i));
+  $('#rs').onclick=()=>{b=Array(9).fill('');over='';draw()}};
+ const go=i=>{
+  if(over||b[i])return;b[i]='X';
+  if(!end()){
+   const e=b.map((v,j)=>v?-1:j).filter(j=>j>=0);
+   const pick=p=>e.find(j=>{b[j]=p;const r=w(p);b[j]='';return r});
+   const m=pick('O')??pick('X')??(e.includes(4)?4:e[Math.random()*e.length|0]);
+   b[m]='O';end()}
+  draw()};
+ draw();
+},
+mem(el){
+ const e=[...'🍎🍌🍇🍒🍋🍉🥝🍑'];
+ const d=[...e,...e].sort(()=>Math.random()-.5);let o=[],m=0,lock=0;
+ el.innerHTML='<div class=mem>'+d.map((v,i)=>`<button>?</button>`).join('')+'</div><p class=m>Moves: <b id=mv>0</b></p>';
+ const bs=[...el.querySelectorAll('.mem button')];
+ bs.forEach((q,i)=>q.onclick=()=>{
+  if(lock||q.disabled||o.includes(i))return;
+  q.textContent=d[i];o.push(i);
+  if(o.length==2){
+   $('#mv').textContent=++m;const[a,c]=o;
+   if(d[a]==d[c]){bs[a].disabled=bs[c].disabled=true;o=[]}
+   else{lock=1;setTimeout(()=>{bs[a].textContent=bs[c].textContent='?';o=[];lock=0},700)}}});
+},
+react(el){
+ el.innerHTML='<button id=rb class=big style="background:#2b6cb0">Click to start</button><p class=m id=rm></p>';
+ const b=$('#rb');let t0,to,st=0;
+ const set=(t,c)=>{b.textContent=t;b.style.background=c};
+ b.onclick=()=>{
+  if(st==0){st=1;set('Wait for green…','#c0392b');
+   to=setTimeout(()=>{st=2;set('CLICK!','#27ae60');t0=performance.now()},1000+Math.random()*3000)}
+  else if(st==1){clearTimeout(to);st=0;set('Too soon! Click to retry','#2b6cb0')}
+  else{$('#rm').textContent=Math.round(performance.now()-t0)+' ms';st=0;set('Click to play again','#2b6cb0')}};
+ stop=()=>clearTimeout(to);
+}};
+const N={snake:'🐍 Snake',ttt:'❌ Tic-Tac-Toe',mem:'🧠 Memory Match',react:'⚡ Reaction Test'};
+$('#gl').innerHTML=Object.entries(N).map(([k,v])=>`<button data-g=${k}>${v}</button>`).join('');
+$('#gl').onclick=e=>{const k=e.target.dataset.g;if(k){stop();stop=()=>{};G[k]($('#ga'))}};
+
+/* ---------- URL / search ---------- */
+const eng=['https://duckduckgo.com/?q=','https://www.bing.com/search?q=','https://www.google.com/search?q='];
+function res(v){
+ v=v.trim();if(!v)return['',0];
+ if(/^https?:\/\//i.test(v))return[v,1];
+ if(/^[^\s\/]+\.[a-z]{2,}([\/?#]\S*)?$/i.test(v))return['https://'+v,1];
+ return[eng[$('#en').value]+encodeURIComponent(v),0]}
+$('#sf').onsubmit=e=>{
+ e.preventDefault();const[u,isUrl]=res($('#q').value);if(!u)return;
+ if(isUrl){$('#fr').hidden=false;$('#fr').src=u}else open(u,'_blank','noopener')};
+$('#nt').onclick=()=>{const[u]=res($('#q').value);if(u)open(u,'_blank','noopener')};
+
+/* ---------- Roblox ---------- */
+const rurl=()=>{const id=($('#pid').value.match(/\d{5,}/)||[])[0];return id?'https://www.roblox.com/games/'+id:'https://www.roblox.com/charts'};
+const ua=navigator.userAgent;
+if(/Mobi|Android|iPad/.test(ua)||!/Chrome\//.test(ua)||/Edg\/|OPR\//.test(ua))$('#pm').textContent='Heads up: Web Play currently works in desktop Chrome only.';
+$('#pg').onclick=()=>{
+ open(rurl(),'roblox','popup,noopener,width='+Math.min(1280,screen.availWidth)+',height='+Math.min(800,screen.availHeight));
+ $('#pm').textContent='In the Roblox window, log in and press “Play in browser” on the game page.'};
+$('#pe').onclick=()=>{
+ $('#rf').hidden=false;$('#rf').src=rurl();
+ $('#pm').textContent='If the frame stays blank or refuses to connect, Roblox is blocking embedding — use Play in browser instead.'};
+</script></body></html>
